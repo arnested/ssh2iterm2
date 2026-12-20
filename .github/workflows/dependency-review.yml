@@ -14,4 +14,4 @@ jobs:
       - name: Dependency Review
         uses: actions/dependency-review-action@v5
         with:
-          allow-licenses: Apache-2.0, BSD-2-Clause, BSD-3-Clause, MIT, LicenseRef-scancode-google-patent-license-golang
+          allow-licenses: Apache-2.0, BSD-2-Clause, BSD-3-Clause, CC-BY-3.0, CC-BY-SA-4.0, ISC, LicenseRef-scancode-dco-1.1, LicenseRef-scancode-google-patent-license-golang, MIT, MPL-2.0, OFL-1.1, Unlicense
