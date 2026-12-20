@@ -2,14 +2,19 @@
 name: goreleaser
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Build and test"]
     branches: [main]
+    types:
+      - completed
 
 permissions:
   contents: write
 
 jobs:
   bump-version:
+    # workflow_run fires on every completed run, also a failed one.
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     steps:
       -
