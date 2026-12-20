@@ -23,6 +23,9 @@ jobs:
   build_and_test:
     name: Build and test
     runs-on: macos-latest
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       matrix:
         goarch: ["amd64", "arm64"]
@@ -45,6 +48,7 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           flags: go${{ matrix.goarch }}
+          use_oidc: true
   nilaway:
     name: Nilaway
     runs-on: macos-latest
