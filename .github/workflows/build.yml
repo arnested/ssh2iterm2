@@ -5,8 +5,8 @@ name: Build and test
 permissions:
   contents: read
 jobs:
-  go_generate:
-    name: Check generated code is up to date
+  go_mod_tidy:
+    name: Check go.mod and go.sum are tidy
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -16,6 +16,10 @@ jobs:
           go-version-file: go.mod
       - name: Go version
         run: go version
+      - name: go mod tidy
+        run: |
+          go mod tidy
+          git diff --exit-code
   build_and_test:
     name: Build and test
     runs-on: macos-latest
