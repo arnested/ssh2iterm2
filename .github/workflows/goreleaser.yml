@@ -2,20 +2,27 @@
 name: goreleaser
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Build and test"]
     branches: [main]
+    types:
+      - completed
 
 permissions:
   contents: write
 
 jobs:
   bump-version:
+    # workflow_run fires on every completed run, also a failed one.
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     steps:
       -
         name: Checkout
         uses: actions/checkout@v7
         with:
+          # Release the commit that the build tested, not the branch tip.
+          ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
       -
         name: Bump version and push tag
@@ -33,6 +40,8 @@ jobs:
         name: Checkout
         uses: actions/checkout@v7
         with:
+          # Release the commit that the build tested, not the branch tip.
+          ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
       -
         name: Setup Go
