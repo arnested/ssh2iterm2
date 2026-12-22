@@ -11,11 +11,19 @@ on:
 permissions:
   contents: write
 
+# One release at a time, so the next run sees the tag of the one before.
+concurrency:
+  group: release
+  queue: max
+
 jobs:
-  bump-version:
+  tag:
+    name: Tag the new version
     # workflow_run fires on every completed run, also a failed one.
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
+    outputs:
+      newer: ${{ steps.newer.outputs.found }}
     steps:
       -
         name: Checkout
@@ -25,7 +33,20 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
       -
+        name: Look for a newer release
+        id: newer
+        # The tests of a newer commit can finish first, and a person can run
+        # old tests again. The older commit must not become the latest version.
+        # A tag on the commit itself is fine, because a failed release leaves one.
+        run: |
+          tags=$(git tag --list 'v*' --contains HEAD | grep -vxF -f <(git tag --points-at HEAD) || true)
+          if [ -n "$tags" ]; then
+            echo "::notice::Skipping the release, because a newer version has this commit."
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+      -
         name: Bump version and push tag
+        if: steps.newer.outputs.found != 'true'
         uses: anothrNick/github-tag-action@1.75.0
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -34,7 +55,8 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
   goreleaser:
     runs-on: macos-latest
-    needs: bump-version
+    needs: tag
+    if: needs.tag.outputs.newer != 'true'
     steps:
       -
         name: Checkout
@@ -43,6 +65,17 @@ jobs:
           # Release the commit that the build tested, not the branch tip.
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
+      -
+        name: Look for a newer release
+        id: newer
+        # Look again, because a person can run only this job again, and then
+        # the output of the tag job is old.
+        run: |
+          tags=$(git tag --list 'v*' --contains HEAD | grep -vxF -f <(git tag --points-at HEAD) || true)
+          if [ -n "$tags" ]; then
+            echo "::notice::Skipping the release, because a newer version has this commit."
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
       -
         name: Setup Go
         uses: actions/setup-go@v7.1.0
@@ -53,6 +86,7 @@ jobs:
         run: go version
       -
         name: Run GoReleaser
+        if: steps.newer.outputs.found != 'true'
         uses: goreleaser/goreleaser-action@v7
         with:
           args: release
